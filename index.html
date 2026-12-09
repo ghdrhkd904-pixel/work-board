@@ -274,8 +274,25 @@ input::placeholder,textarea::placeholder{color:var(--ink3)}
 .chain a{color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line2)}.chain .cur{font-weight:700}
 .rrow{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
 .rrow .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-@media(max-width:600px){.rrow .g4,.g2{grid-template-columns:minmax(0,1fr)}.sheet{padding:18px 16px}}
+@media(max-width:600px){.rrow .g4{grid-template-columns:repeat(2,minmax(0,1fr))}.rrow .g2{grid-template-columns:minmax(0,1fr)}.sheet{padding:18px 16px}}
 textarea{min-height:90px;resize:vertical}
+.sheet.wide{max-width:800px}
+.nhead{display:flex;align-items:flex-end;justify-content:space-between;margin-top:12px}.nhead label{margin:0 0 5px}
+.nhead button{min-height:32px;font-size:13px;padding:2px 10px;color:var(--acc)}
+#eNote{min-height:120px;line-height:1.7;resize:vertical;overflow:hidden}
+.nview{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--bg);font-size:15px;line-height:1.75;cursor:text}
+.nview .np{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.nview .np+.np{margin-top:6px}
+.nview .badge{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:600;color:var(--acc);background:var(--mint2);border-radius:999px;padding:2px 10px;margin-bottom:10px}
+.nview .kv{display:grid;grid-template-columns:84px minmax(0,1fr);gap:4px 12px;font-size:14px;margin-bottom:10px}
+.nview .kv dt{color:var(--ink3);font-weight:500}.nview .kv dd{margin:0;overflow-wrap:anywhere}
+.nview .req{background:var(--paper);border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line));border-radius:10px;padding:10px 12px;margin:4px 0 10px;font-weight:500}
+.nview .req small{display:block;font-size:12px;color:var(--acc);font-weight:600;margin-bottom:2px}
+.nview details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.nview summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink2)}
+.nview .orig{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.75;color:var(--ink2);background:var(--paper);border-left:3px solid var(--line2);border-radius:0 8px 8px 0;padding:10px 14px;margin-top:8px}
+@media(max-width:600px){#ovEdit{padding:0}#ovEdit .sheet{border-radius:0;min-height:100%;border:0}.nview .kv{grid-template-columns:70px minmax(0,1fr)}}
+.dl{cursor:pointer}.dl:hover span{color:var(--ink)}
 #repTxt{min-height:340px;font-size:14px;line-height:1.65}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:12px;padding:10px 12px 10px 16px;display:none;gap:12px;align-items:center;z-index:40;font-size:14px;max-width:92vw;box-shadow:0 8px 30px rgba(0,0,0,.2)}
 #toast button{background:transparent;color:var(--paper);border-color:color-mix(in srgb,var(--paper) 40%,transparent);min-height:30px}
@@ -289,7 +306,7 @@ textarea{min-height:90px;resize:vertical}
   <button id="nSet"><svg class="ic"><use href="#i-gear"/></svg>설정</button>
 </nav>
 
-<div class="ov" id="ovEdit"><div class="sheet" role="dialog" aria-labelledby="eT">
+<div class="ov" id="ovEdit"><div class="sheet wide" role="dialog" aria-labelledby="eT">
   <h2 id="eT">업무</h2>
   <label for="eTitle">업무 내용</label><input id="eTitle">
   <p class="err" id="eErr" style="font-size:13px;margin:4px 0 0"></p>
@@ -297,7 +314,9 @@ textarea{min-height:90px;resize:vertical}
     <div><label for="eWho">관련자 (영업·고객·팀)</label><input id="eWho" placeholder="김대리"></div></div>
   <div class="g2"><div><label for="eDue">마감일</label><input id="eDue" type="date"></div>
     <div><label for="eSt">상태</label><select id="eSt"><option value="todo">진행중</option><option value="wait">대기중 (회신 기다림)</option><option value="done">완료</option></select></div></div>
-  <label for="eNote">메모</label><textarea id="eNote" placeholder="고객 요청 내용, 다음 할 일 등"></textarea>
+  <div class="nhead"><label for="eNote">메모</label><button type="button" class="ghost" id="eNoteTg"></button></div>
+  <div id="eNoteView" class="nview"></div>
+  <textarea id="eNote" placeholder="고객 요청 내용, 다음 할 일 등"></textarea>
   <div id="eChain"></div>
   <div class="btns"><button class="dang ghost" id="eDel"><svg class="ic"><use href="#i-trash"/></svg>삭제</button><span class="sp"></span><button id="eCancel">닫기</button><button class="pri" id="eSave">저장</button></div>
 </div></div>
@@ -375,7 +394,7 @@ const hm=ts=>{const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes
 const biz=(a,b)=>{let n=0,d=addD(pd(a),1);const t=pd(b);while(d<=t){if(d.getDay()%6)n++;d=addD(d,1)}return n};
 const nid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const I=n=>`<svg class="ic"><use href="#i-${n}"/></svg>`;
-const VER='2026.12.09-4';
+const VER='2026.12.09-5';
 window.addEventListener('error',e=>{const b=document.getElementById('banner');if(b){b.textContent='화면 오류가 났어요: '+(e.message||'')+' — 새로고침해 주세요. 계속되면 이 문구를 알려주세요.';b.style.display='block'}});
 const DEF={kind:'settings',cats:['견적설계','제조설계','인증','영업연동','루틴','기타'],nudge:3};
 let items={},live=false,filt={cat:'',q:'',quick:''},mf={tag:'',q:'',pin:false},editId=null,draft=null,dayKey=ymd(T0()),mEdit=null;
@@ -441,6 +460,7 @@ function card(x){const t=ymd(T0()),m=[];let cls='';
   if(x.status==='wait'){const n=biz(x.waitSince||t,t),ng=n>=+S().nudge;if(ng)cls=' warn';m.push(`<span class="${ng?'ng':''}">${I('hour')}${n}업무일째${ng?' · 독촉 필요':''}</span>`)}
   if(x.parent&&items[x.parent]&&!items[x.parent].deleted)m.push(`<span>${I('next')}Follow-up</span>`);
   if(x.memoId&&items[x.memoId]&&!items[x.memoId].deleted)m.push(`<span>${I('bulb')}메모에서</span>`);
+  if(x.note)m.push(`<span title="메모 있음">${I('file')}${x.src==='mail'?'메일 내용':'메모'}</span>`);
   const b=x.status==='wait'?[['back','back','회신 옴'],['nudge','bell','독촉함']]:[['fu','next','완료 후 이어서'],...(x.routineId?[]:[['wait','hour','대기로']]),...(/주간보고/.test(x.title)?[['report','file','초안 열기']]:[])];
   return`<article class="card${cls}" data-id="${esc(x.id)}"><button class="ck" data-act="done" aria-label="완료" title="완료">${I('check')}</button><div class="cb"><h4>${esc(x.title)}</h4><div class="meta">${m.join('')}</div><div class="acts">${b.map(([a,i,l])=>`<button data-act="${a}">${I(i)}${l}</button>`).join('')}</div></div></article>`}
 const empty=s=>`<div class="empty">${s}</div>`;
@@ -467,7 +487,7 @@ function render(){const T=T0(),t=ymd(T),st=S();
   $('#rList').innerHTML=rs.length?'<p class="rtl">정기 일정</p>'+rs.map(({r,n})=>`<div class="rt"><div>${esc(r.title)}<small>${esc(freqTxt(r))}${n?' · 다음 '+md(n):''}</small></div><button class="ghost" data-set="1" aria-label="루틴 수정">${I('edit')}</button></div>`).join(''):empty('등록된 루틴이 없어요. 설정에서 추가하세요.');
   const dn=all.filter(x=>x.status==='done'&&(x.doneAt||'')>=ymd(addD(T,-30))).sort((a,b)=>(b.doneAt||'').localeCompare(a.doneAt||''));
   $('#doneSum').textContent=`완료 기록 · 최근 30일 ${dn.length}건`;
-  $('#doneList').innerHTML=dn.map(x=>`<div class="dl" data-id="${esc(x.id)}"><i class="dot ${kc(x.cat)}"></i><span>${esc(x.title)}</span><small>${md(x.doneAt)}</small><button data-act="undo">되돌리기</button></div>`).join('')||'<p style="color:var(--ink3);font-size:14px">아직 없어요.</p>';
+  $('#doneList').innerHTML=dn.map(x=>`<div class="dl" data-id="${esc(x.id)}" title="눌러서 내용 보기"><i class="dot ${kc(x.cat)}"></i><span>${esc(x.title)}</span>${x.note?`<small title="메모 있음">${I('file')}</small>`:''}<small>${md(x.doneAt)}</small><button data-act="undo">되돌리기</button></div>`).join('')||'<p style="color:var(--ink3);font-size:14px">아직 없어요.</p>';
   renderMemos();renderCal()}
 
 /* memo */
@@ -545,7 +565,7 @@ $('#calNext').addEventListener('click',()=>{cal.m++;if(cal.m>11){cal.m=0;cal.y++
 $('#calToday').addEventListener('click',()=>{const T=T0();cal={y:T.getFullYear(),m:T.getMonth(),sel:ymd(T)};renderCal()});
 $('#vCal').addEventListener('click',e=>{const day=e.target.closest('[data-day]');if(day){cal.sel=day.dataset.day;const d=pd(cal.sel);if(d.getMonth()!==cal.m){cal.m=d.getMonth();cal.y=d.getFullYear()}renderCal();if(innerWidth<760)$('#dayP').scrollIntoView({behavior:'smooth',block:'start'});return}
   const b=e.target.closest('button');if(b?.dataset.addday){openEdit(null,{due:b.dataset.addday});return}
-  const host=e.target.closest('[data-id]');if(!host)return;if(b?.dataset.act){act(b.dataset.act,host.dataset.id);return}if(host.classList.contains('card'))openEdit(host.dataset.id)});
+  const host=e.target.closest('[data-id]');if(!host)return;if(b?.dataset.act){act(b.dataset.act,host.dataset.id);return}if(host.classList.contains('card')||host.classList.contains('dl'))openEdit(host.dataset.id)});
 
 /* mail import (rule based, runs only in this browser) */
 const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12},EWD={sun:0,mon:1,tue:2,wed:3,thu:4,fri:5,sat:6};
@@ -644,23 +664,37 @@ $('#vTask').addEventListener('click',e=>{const b=e.target.closest('button');
   if(b?.dataset.set){openSet();return}
   const host=e.target.closest('[data-id]');if(!host)return;
   if(b?.dataset.act){act(b.dataset.act,host.dataset.id);return}
-  if(host.classList.contains('card'))openEdit(host.dataset.id)});
+  if(host.classList.contains('card')||host.classList.contains('dl'))openEdit(host.dataset.id)});
 document.addEventListener('input',e=>{
   if(e.target.id==='fq'){filt.q=e.target.value;render()}
   if(e.target.id==='mq'){mf.q=e.target.value;renderMemos()}});
 
 /* edit sheet */
+function noteHtml(n){const [head,orig]=String(n).split(/\n?-{3}\s*메일 원문\s*-{3}\n?/);let h='',kv=[],req='',paras=[];
+  head.split('\n').forEach(l=>{let m;if(m=l.match(/^\[메일에서 추가\]\s*(.*)$/))h+=`<span class="badge">${I('mail')}메일에서 추가${m[1]?' · '+esc(m[1]):''}</span>`;
+    else if(m=l.match(/^(제목|보낸 사람|보낸 날짜)\s*:\s*(.*)$/))kv.push(`<dt>${m[1]}</dt><dd>${esc(m[2])}</dd>`);
+    else if(m=l.match(/^요청\s*:\s*(.*)$/))req=`<div class="req"><small>요청 내용</small>${esc(m[1])}</div>`;
+    else paras.push(l)});
+  const body=paras.join('\n').trim();
+  return h+(kv.length?`<dl class="kv">${kv.join('')}</dl>`:'')+req+(body?body.split(/\n{2,}/).map(p=>`<p class="np">${esc(p)}</p>`).join(''):'')+(orig?`<details open><summary>메일 원문</summary><div class="orig">${esc(orig.trim())}</div></details>`:'')}
+const growNote=()=>{const t=$('#eNote');t.style.height='auto';t.style.height=Math.min(Math.max(t.scrollHeight+2,120),innerHeight*.65)+'px';t.style.overflow=t.scrollHeight>innerHeight*.65?'auto':'hidden'};
+function noteMode(view){const v=$('#eNote').value.trim(),tg=$('#eNoteTg');
+  if(view&&v){$('#eNoteView').innerHTML=noteHtml(v);$('#eNoteView').style.display='';$('#eNote').style.display='none';tg.innerHTML=I('edit')+'메모 편집';tg.dataset.m='view';tg.style.display=''}
+  else{$('#eNoteView').style.display='none';$('#eNote').style.display='';tg.innerHTML=I('file')+'보기 좋게';tg.dataset.m='edit';tg.style.display=v?'':'none';requestAnimationFrame(growNote)}}
+$('#eNoteTg').addEventListener('click',()=>{const toEdit=$('#eNoteTg').dataset.m==='view';noteMode(!toEdit);if(toEdit)$('#eNote').focus()});
+$('#eNoteView').addEventListener('dblclick',()=>{noteMode(false);$('#eNote').focus()});
+$('#eNote').addEventListener('input',()=>{growNote();$('#eNoteTg').style.display=$('#eNote').value.trim()?'':'none'});
 function chainHtml(id){let r=items[id],g=0;while(r?.parent&&items[r.parent]&&!items[r.parent].deleted&&g++<50)r=items[r.parent];if(!r)return'';
   const out=[],walk=(n,d)=>{if(out.length>40)return;out.push([n,d]);tasks().filter(k=>k.parent===n.id).sort((a,b)=>(a.created||'').localeCompare(b.created||'')).forEach(k=>walk(k,d+1))};walk(r,0);
   if(out.length<2)return'';const L={todo:'진행',wait:'대기',done:'완료'};
   return'<div class="chain"><b>Follow-up 흐름</b>'+out.map(([n,d])=>`<div style="padding-left:${d*16}px">${d?'↳ ':''}<a data-open="${esc(n.id)}" class="${n.id===id?'cur':''}">${esc(n.title)}</a> <span style="color:var(--ink3);font-size:13px">${L[n.status]||''}${n.doneAt?' '+md(n.doneAt):''}</span></div>`).join('')+'</div>'}
 function openEdit(id,pre){editId=id;const x=id?items[id]:{status:'todo',cat:'',...pre};draft=x;if(!x)return;const cats=S().cats;
-  $('#eT').textContent=id?'업무 수정':pre?.parent?'이어서 할 업무 (Follow-up)':pre?.memoId?'메모를 업무로 만들기':'새 업무';
+  $('#eT').textContent=id?(x.status==='done'?`완료된 업무${x.doneAt?' · '+md(x.doneAt)+' 완료':''}`:'업무 수정'):pre?.parent?'이어서 할 업무 (Follow-up)':pre?.memoId?'메모를 업무로 만들기':'새 업무';
   $('#eCat').innerHTML='<option value="">미분류</option>'+[...new Set([...cats,x.cat].filter(Boolean))].map(c=>`<option ${c===x.cat?'selected':''}>${esc(c)}</option>`).join('');
-  $('#eTitle').value=x.title||'';$('#eWho').value=x.who||'';$('#eDue').value=x.due||'';$('#eSt').value=x.status==='skip'?'todo':x.status;$('#eNote').value=x.note||'';$('#eErr').textContent='';
+  $('#eTitle').value=x.title||'';$('#eWho').value=x.who||'';$('#eDue').value=x.due||'';$('#eSt').value=x.status==='skip'?'todo':x.status;$('#eNote').value=x.note||'';$('#eErr').textContent='';noteMode(!!(id&&x.note));
   const pr=x.parent&&items[x.parent];$('#eChain').innerHTML=id?chainHtml(id):pr?`<div class="chain">이전 업무 "${esc(pr.title)}"는 완료 처리했어요.</div>`:'';
   $('#eDel').style.display=id?'':'none';$('#eDel').innerHTML=I('trash')+'삭제';delete $('#eDel').dataset.arm;
-  $('#ovEdit').classList.add('on');setTimeout(()=>$('#eTitle').focus(),30)}
+  $('#ovEdit').classList.add('on');$('#ovEdit').scrollTop=0;if(!id)setTimeout(()=>$('#eTitle').focus(),30)}
 $('#eChain').addEventListener('click',e=>{const a=e.target.closest('[data-open]');if(a)openEdit(a.dataset.open)});
 $('#eTitle').addEventListener('input',()=>$('#eErr').textContent='');
 $('#eSave').addEventListener('click',()=>{const title=$('#eTitle').value.trim();if(!title){$('#eErr').textContent='업무 내용을 입력해 주세요.';return}
