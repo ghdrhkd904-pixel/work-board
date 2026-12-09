@@ -125,6 +125,7 @@ input::placeholder,textarea::placeholder{color:var(--ink3)}
 .empty{color:var(--ink3);font-size:14px;padding:18px;border:1px dashed var(--line2);border-radius:14px;text-align:center;line-height:1.5}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px 12px 12px;margin-bottom:10px;display:flex;gap:10px;cursor:pointer;box-shadow:var(--shadow);transition:border-color .15s,transform .15s}
 .card:hover{border-color:var(--line2)}
+.card.new{animation:flash 2.4s ease-out}@keyframes flash{0%,30%{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}100%{box-shadow:var(--shadow)}}
 .card.lt{border-color:color-mix(in srgb,var(--red) 45%,var(--line))}.card.warn{border-color:color-mix(in srgb,var(--amb) 55%,var(--line))}
 .ck{flex:none;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--line2);background:transparent;margin-top:1px;color:transparent}
 .ck:hover{border-color:var(--acc);color:var(--acc);background:var(--mint2)}.ck .ic{width:14px;height:14px;stroke-width:3}
@@ -304,6 +305,8 @@ const hm=ts=>{const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes
 const biz=(a,b)=>{let n=0,d=addD(pd(a),1);const t=pd(b);while(d<=t){if(d.getDay()%6)n++;d=addD(d,1)}return n};
 const nid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const I=n=>`<svg class="ic"><use href="#i-${n}"/></svg>`;
+const VER='2026.12.09-2';
+window.addEventListener('error',e=>{const b=document.getElementById('banner');if(b){b.textContent='화면 오류가 났어요: '+(e.message||'')+' — 새로고침해 주세요. 계속되면 이 문구를 알려주세요.';b.style.display='block'}});
 const DEF={kind:'settings',cats:['견적설계','제조설계','인증','영업연동','루틴','기타'],nudge:3};
 let items={},live=false,filt={cat:'',q:'',quick:''},mf={tag:'',q:'',pin:false},editId=null,draft=null,dayKey=ymd(T0()),mEdit=null;
 const S=()=>({...DEF,...(items.settings&&!items.settings.deleted?items.settings:{})});
@@ -341,8 +344,12 @@ function showPrev(){const v=$('#qIn').value,p=$('#prev');if(!v.trim()){p.innerHT
 $('#qIn').addEventListener('input',showPrev);
 $('#fEntry').addEventListener('submit',e=>{e.preventDefault();const o=parse($('#qIn').value);
   if(!o.title){$('#prev').innerHTML='<span class="err">업무 내용을 입력해 주세요.</span>';return}
-  const t=ymd(T0());save(nid(),{kind:'task',title:o.title,cat:o.cat,who:o.who,due:o.due,status:o.status,waitSince:o.status==='wait'?t:'',note:'',created:t});
-  $('#qIn').value='';showPrev();toast('추가했어요: '+o.title)});
+  const t=ymd(T0()),id=nid();save(id,{kind:'task',title:o.title,cat:o.cat,who:o.who,due:o.due,status:o.status,waitSince:o.status==='wait'?t:'',note:'',created:t});
+  $('#qIn').value='';showPrev();reveal(id)});
+function reveal(id){const x=items[id];if(!x||x.kind!=='task')return;const cleared=filt.cat||filt.q||filt.quick;filt={cat:'',q:'',quick:''};
+  const v=x.status==='wait'?'wa':x.routineId?'rt':'do';$('#board').dataset.v=v;$$('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(tab!=='task')setTab('task');render();
+  const el=document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);if(el){el.classList.add('new');el.scrollIntoView({block:'center',behavior:'smooth'})}
+  toast(`추가했어요 → ${v==='wa'?'대기중':'진행중'} 칸${cleared?' (필터를 해제했어요)':''}`)}
 $('#bDetail').addEventListener('click',()=>openEdit(null,{title:$('#qIn').value}));
 
 /* routines */
@@ -481,9 +488,9 @@ $('#eSave').addEventListener('click',()=>{const title=$('#eTitle').value.trim();
   const t=ymd(T0()),x=editId?items[editId]:{kind:'task',created:t,parent:draft?.parent||'',memoId:draft?.memoId||''},st=$('#eSt').value;
   const o={...x,title,cat:$('#eCat').value,who:$('#eWho').value.trim(),due:$('#eDue').value,status:st,note:$('#eNote').value};
   if(st==='wait'&&x.status!=='wait')o.waitSince=t;if(st==='done'&&x.status!=='done')o.doneAt=t;
-  const id=editId||nid();save(id,o);
-  if(!editId&&draft?.memoId&&items[draft.memoId]){save(draft.memoId,{...items[draft.memoId],taskId:id});toast('메모를 업무로 만들었어요')}
-  $('#ovEdit').classList.remove('on')});
+  const isNew=!editId,id=editId||nid();save(id,o);
+  if(isNew&&draft?.memoId&&items[draft.memoId])save(draft.memoId,{...items[draft.memoId],taskId:id});
+  $('#ovEdit').classList.remove('on');if(isNew&&st!=='done'){if(draft?.memoId){toast('메모를 업무로 만들었어요')}else reveal(id)}});
 $('#eDel').addEventListener('click',()=>{const b=$('#eDel');if(!b.dataset.arm){b.dataset.arm=1;b.innerHTML=I('trash')+'한 번 더 누르면 삭제';return}
   const x=items[editId];if(x.routineId)save(editId,{...x,status:'skip'});else del(editId);$('#ovEdit').classList.remove('on')});
 $('#eCancel').addEventListener('click',()=>$('#ovEdit').classList.remove('on'));
@@ -499,7 +506,7 @@ function rRow(r){const cats=S().cats;return`<div class="rrow" data-rid="${esc(r.
   <div class="g2"><div><label>며칠 전부터 보드에 표시</label><input data-f="lead" type="number" min="0" max="14" step="1" value="${+r.lead||0}"></div>
   <div style="display:flex;align-items:flex-end;justify-content:flex-end"><button class="dang ghost" data-rdel="1">${I('trash')}이 루틴 삭제</button></div></div>
   <p style="margin:6px 0 0;font-size:12px;color:var(--ink3)">매주 → 요일 / 매월 n째 주 → 몇째 주 + 요일 / 매월 날짜 → 날짜(일)만 사용해요.</p></div>`}
-function openSet(){const st=S();$('#ghInfo').textContent=cfg?`연결된 저장소: ${cfg.owner}/${cfg.repo}`:'GitHub 연결 안 됨 (이 기기에만 저장 중)';
+function openSet(){const st=S();$('#ghInfo').textContent=(cfg?`연결된 저장소: ${cfg.owner}/${cfg.repo}`:'GitHub 연결 안 됨 (이 기기에만 저장 중)')+` · 앱 버전 ${VER}`;
   $('#sNudge').value=st.nudge;$('#sCats').value=st.cats.join(', ');$('#sR').innerHTML=routines().map(rRow).join('');$('#bk').value='';$('#ovSet').classList.add('on')}
 $('#sAdd').addEventListener('click',()=>$('#sR').insertAdjacentHTML('beforeend',rRow({id:'r'+nid(),title:'',cat:'',freq:'weekly',wd:1,nth:1,day:1,lead:0})));
 $('#sR').addEventListener('click',e=>{const b=e.target.closest('[data-rdel]');if(!b)return;if(!b.dataset.arm){b.dataset.arm=1;b.innerHTML=I('trash')+'한 번 더 누르면 삭제';return}b.closest('.rrow').dataset.gone=1;b.closest('.rrow').style.display='none'});
