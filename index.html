@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>업무 보드</title>
+<meta name="theme-color" content="#b8f5d0">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* VOICE: calm work tool, fast to scan, nothing decorative
+   IDEA: an engineer's desk tray: inbox line on top, three trays below
+   PICTURE: the board itself, cards in three columns
+   COLOUR and TYPE: black/white plus mint field; Pretendard, Space Grotesk numbers
+   LAYOUT: mint band with quick entry and counts, board, done log */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0f0f);--ink:light-dark(#111,#f1f1f1);--mut:light-dark(#5f6361,#9da19f);--line:light-dark(#e4e6e5,#2a2c2c);--card:light-dark(#fff,#171919);--soft:light-dark(#f3f5f4,#1c1f1e);--mint:light-dark(#b8f5d0,#123826);--mintInk:light-dark(#0a4d2c,#b8f5d0);--red:light-dark(#c0262d,#ff8a8a);--amb:light-dark(#9a5300,#ffc56e);--grn:light-dark(#1d7a46,#8be0ad)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:36px;padding:4px 12px;border:1px solid var(--line);background:var(--card);border-radius:8px;cursor:pointer}
+button:hover{border-color:var(--mut)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--grn);outline-offset:1px}
+input,select,textarea{font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);width:100%}
+.num{font-family:"Space Grotesk",Pretendard,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--mint);color:var(--mintInk);padding:clamp(20px,3vw,36px) max(4vw,16px) 22px}
+.top .row{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;max-width:1240px;margin:0 auto}
+.top h1{margin:0;font-size:30px;line-height:1.05;font-weight:700}
+.top .date{font-size:15px}.top .sp{flex:1}
+.entry{max-width:1240px;margin:16px auto 0;display:flex;gap:8px;flex-wrap:wrap}
+.entry input{flex:1 1 320px;border-color:transparent;background:light-dark(#fff,#0e1a14)}
+.entry button{min-height:44px;background:light-dark(#111,#b8f5d0);color:light-dark(#fff,#08321d);border:0;font-weight:600}
+.hint{max-width:1240px;margin:8px auto 0;font-size:13px}.hint code{background:light-dark(#ffffff99,#0006);padding:1px 5px;border-radius:4px}
+.prev{max-width:1240px;margin:6px auto 0;font-size:13px;min-height:20px}.prev b{font-weight:600}
+.err{color:var(--red)}
+.mets{max-width:1240px;margin:18px auto 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.met{background:light-dark(#ffffffb3,#0b2418);border-radius:10px;padding:10px 14px}
+.met span{font-size:13px;display:block}.met b{font-size:30px;line-height:1.1;font-weight:700}
+.met.r b{color:var(--red)}.met.a b{color:var(--amb)}
+@media(max-width:600px){.mets{grid-template-columns:repeat(2,minmax(0,1fr))}.top h1{font-size:26px}}
+.tbtn{background:transparent;border-color:light-dark(#0a4d2c55,#b8f5d055);color:var(--mintInk)}
+</style>
+<header class="top">
+  <div class="row"><h1>업무 보드</h1><span class="date" id="today"></span><span class="sp"></span>
+    <span id="sync" style="font-size:13px"></span><button class="tbtn" id="bRep">주간보고 초안</button><button class="tbtn" id="bSet">설정·루틴</button></div>
+  <form class="entry" id="fEntry" autocomplete="off">
+    <input id="qIn" placeholder="새 업무 한 줄 입력 후 Enter" aria-label="새 업무 입력">
+    <button type="submit">추가</button><button type="button" id="bDetail" class="tbtn" style="background:transparent;color:var(--mintInk);border:1px solid">상세 입력</button>
+  </form>
+  <p class="hint">예) <code>SCE 345kV 견적 회신 #견적 @김대리 ~12/12</code> · 마감: <code>~오늘</code> <code>~내일</code> <code>~금</code> <code>~12/15</code> · <code>+대기</code> 붙이면 바로 대기중</p>
+  <p class="prev" id="prev"></p>
+  <div class="mets">
+    <div class="met"><span>오늘 마감</span><b class="num" id="mToday">0</b></div>
+    <div class="met r"><span>지연</span><b class="num" id="mLate">0</b></div>
+    <div class="met a"><span>독촉 필요</span><b class="num" id="mNudge">0</b></div>
+    <div class="met"><span>최근 7일 완료</span><b class="num" id="mDone">0</b></div>
+  </div>
+</header>
+<p id="banner" style="display:none;margin:0;padding:10px max(4vw,16px);background:light-dark(#fff4e0,#3a2a10);color:var(--amb);font-size:14px"></p>
+
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:18px max(4vw,16px) 40px}
+.filt{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.filt button{min-height:34px;font-size:14px;border-radius:20px}.filt button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.filt input{flex:1 1 180px;max-width:280px;min-height:36px;font-size:15px}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+@media(max-width:820px){.board{grid-template-columns:minmax(0,1fr)}}
+.col h3{margin:0 0 8px;font-size:15px;font-weight:600;display:flex;gap:6px;align-items:center}
+.col h3 .num{color:var(--mut);font-weight:500}
+.col .empty{color:var(--mut);font-size:14px;padding:14px;border:1px dashed var(--line);border-radius:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;cursor:pointer}
+.card:hover{border-color:var(--mut)}.card.warn{border-color:var(--amb)}.card.lt{border-color:var(--red)}
+.card h4{margin:6px 0 2px;font-size:16px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.meta{margin:0;font-size:13px;color:var(--mut)}.meta .late{color:var(--red);font-weight:600}.meta .td{color:var(--grn);font-weight:600}.meta .ng{color:var(--amb);font-weight:600}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.acts button{min-height:34px;font-size:13px;padding:2px 10px}
+.acts button[data-act=done]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:6px;font-weight:600}
+.c0{background:light-dark(#e3eefb,#10263f);color:light-dark(#0c447c,#9cc6f2)}.c1{background:light-dark(#fdeee2,#3a2210);color:light-dark(#7a3a0a,#f5b98a)}
+.c2{background:light-dark(#e3f4ea,#0f2e1d);color:light-dark(#1d5e36,#97dcb2)}.c3{background:light-dark(#eeeafd,#251f45);color:light-dark(#3c3489,#c2bcf4)}
+.c4{background:light-dark(#f1efe8,#2a2a27);color:light-dark(#444441,#d3d1c7)}.c5{background:light-dark(#fbe9f0,#3d1525);color:light-dark(#72243e,#f0a8c2)}
+.rt{font-size:14px;border-top:1px solid var(--line);padding:10px 2px;display:flex;gap:8px;align-items:center}
+.rt div{flex:1}.rt small{display:block;color:var(--mut);font-size:13px}
+.done{margin-top:26px;border-top:1px solid var(--line);padding-top:12px}
+.done summary{cursor:pointer;font-weight:600;font-size:15px;min-height:36px}
+.dl{font-size:14px;display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.dl span{flex:1;overflow-wrap:anywhere}.dl small{color:var(--mut);white-space:nowrap}
+.dl button{min-height:30px;font-size:12px}
+</style>
+<main class="wrap">
+  <div class="filt" id="filt"></div>
+  <div class="board" id="board">
+    <section class="col"><h3>진행중 <span class="num" id="nDo"></span></h3><div id="cDo"></div></section>
+    <section class="col"><h3>대기중 · 회신 기다림 <span class="num" id="nWa"></span></h3><div id="cWa"></div></section>
+    <section class="col"><h3>루틴 <span class="num" id="nRt"></span></h3><div id="cRt"></div><div id="rList"></div></section>
+  </div>
+  <details class="done" id="doneBox"><summary id="doneSum">완료 기록</summary><div id="doneList"></div></details>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:#0007;display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto;z-index:20}
+.ov.on{display:flex}
+.sheet{background:var(--card);border-radius:14px;max-width:600px;width:100%;padding:20px 20px 16px;border:1px solid var(--line)}
+.sheet h2{margin:0 0 14px;font-size:20px}
+.sheet label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.btns .sp{flex:1}
+.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.dang{color:var(--red)}
+.chain{margin-top:12px;font-size:14px;background:var(--soft);border-radius:10px;padding:10px 12px}
+.chain a{color:inherit;cursor:pointer;text-decoration:underline}.chain .cur{font-weight:700}
+.rrow{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px}
+.rrow .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:600px){.rrow .g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+textarea{min-height:90px;resize:vertical}
+#repTxt{min-height:320px;font-size:14px;line-height:1.6}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 14px;display:none;gap:12px;align-items:center;z-index:30;font-size:14px;max-width:92vw}
+#toast button{background:transparent;color:var(--bg);border-color:var(--bg);min-height:30px}
+</style>
+<div class="ov" id="ovEdit"><div class="sheet" role="dialog" aria-labelledby="eT">
+  <h2 id="eT">업무</h2>
+  <label for="eTitle">업무 내용</label><input id="eTitle">
+  <p class="err" id="eErr" style="font-size:13px;margin:4px 0 0"></p>
+  <div class="g2"><div><label for="eCat">분류</label><select id="eCat"></select></div>
+    <div><label for="eWho">관련자 (영업·고객·팀)</label><input id="eWho" placeholder="김대리"></div></div>
+  <div class="g2"><div><label for="eDue">마감일</label><input id="eDue" type="date"></div>
+    <div><label for="eSt">상태</label><select id="eSt"><option value="todo">진행중</option><option value="wait">대기중 (회신 기다림)</option><option value="done">완료</option></select></div></div>
+  <label for="eNote">메모</label><textarea id="eNote" placeholder="고객 요청 내용, 다음 할 일 등"></textarea>
+  <div id="eChain"></div>
+  <div class="btns"><button class="dang" id="eDel">삭제</button><span class="sp"></span><button id="eCancel">닫기</button><button class="pri" id="eSave">저장</button></div>
+</div></div>
+
+<div class="ov" id="ovSet"><div class="sheet" role="dialog" aria-labelledby="sT">
+  <h2 id="sT">설정 · 루틴</h2>
+  <div class="g2"><div><label for="sNudge">대기 몇 업무일 지나면 독촉 표시</label><input id="sNudge" type="number" min="1" max="30" step="1"></div>
+    <div><label for="sCats">분류 목록 (쉼표로 구분)</label><input id="sCats"></div></div>
+  <h3 style="font-size:16px;margin:18px 0 8px">루틴 (정기 업무)</h3>
+  <div id="sR"></div>
+  <button id="sAdd">+ 루틴 추가</button>
+  <div class="btns"><span class="sp"></span><button id="sCancel">닫기</button><button class="pri" id="sSave">저장</button></div>
+  <div class="btns" style="border-top:1px solid var(--line);padding-top:12px;margin-top:18px"><span class="meta" id="ghInfo" style="flex:1"></span><button id="ghRe">GitHub 연결 변경</button></div>
+  <details style="margin-top:12px"><summary style="cursor:pointer;font-size:14px">백업 · 복원</summary>
+    <p style="font-size:13px;color:var(--mut)">전체 데이터를 텍스트로 복사해 메모장 등에 보관할 수 있어요. 복원은 그 텍스트를 붙여넣고 복원을 누르세요.</p>
+    <textarea id="bk"></textarea>
+    <div class="btns"><button id="bkCopy">현재 데이터 복사</button><button id="bkLoad">붙여넣은 내용 복원</button></div>
+  </details>
+</div></div>
+
+<div class="ov" id="ovRep"><div class="sheet" role="dialog" aria-labelledby="rT">
+  <h2 id="rT">주간보고 초안</h2>
+  <p style="font-size:13px;color:var(--mut);margin:-6px 0 10px">최근 7일 완료, 진행중, 대기중, 다음 7일 예정 업무를 분류별로 모았어요. 고쳐 쓴 뒤 복사하세요.</p>
+  <textarea id="repTxt"></textarea>
+  <div class="btns"><span class="sp"></span><button id="rClose">닫기</button><button class="pri" id="rCopy">복사</button></div>
+</div></div>
+<div class="ov" id="ovGh"><div class="sheet" role="dialog" aria-labelledby="gT">
+  <h2 id="gT">GitHub 연결</h2>
+  <p style="font-size:14px;color:var(--mut);margin:-6px 0 6px">업무 데이터는 내 GitHub 비공개 저장소에 저장돼요. 이 기기에서 한 번만 입력하면 됩니다. 키는 이 브라우저에만 보관됩니다.</p>
+  <div class="g2"><div><label for="gOwner">GitHub 아이디</label><input id="gOwner" placeholder="taehong-park" autocapitalize="off" spellcheck="false"></div>
+    <div><label for="gRepo">데이터 저장소 이름</label><input id="gRepo" value="work-board-data" autocapitalize="off" spellcheck="false"></div></div>
+  <label for="gTok">키 (Personal access token)</label><input id="gTok" type="password" placeholder="github_pat_로 시작" autocapitalize="off" spellcheck="false">
+  <p class="err" id="gErr" style="font-size:14px;margin:8px 0 0"></p>
+  <div class="btns"><button class="dang" id="gOut">이 기기에서 연결 해제</button><span class="sp"></span><button id="gLater">나중에 (이 기기에만 저장)</button><button class="pri" id="gGo">연결</button></div>
+</div></div>
+<div id="toast"><span id="tMsg"></span><button id="tUndo">되돌리기</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const T0=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const WD='일월화수목금토';
+const md=s=>{if(!s)return'';const d=pd(s);return(d.getMonth()+1)+'/'+d.getDate()+'('+WD[d.getDay()]+')'};
+const biz=(a,b)=>{let n=0,d=addD(pd(a),1);const t=pd(b);while(d<=t){if(d.getDay()%6)n++;d=addD(d,1)}return n};
+const nid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const DEF={kind:'settings',cats:['견적설계','제조설계','인증','영업연동','루틴','기타'],nudge:3};
+let items={},live=false,filt={cat:'',q:''},editId=null,draft=null,dayKey=ymd(T0());
+const S=()=>({...DEF,...(items.settings&&!items.settings.deleted?items.settings:{})});
+const tasks=()=>Object.values(items).filter(x=>x.kind==='task'&&!x.deleted&&x.status!=='skip');
+const routines=()=>Object.values(items).filter(x=>x.kind==='routine'&&!x.deleted);
+function save(id,o){const c={...o,id,u:Date.now()};delete c.deleted;items[id]=c;changed()}
+function del(id){items[id]={id,deleted:true,u:Date.now()};changed()}
+const catCls=c=>{const i=S().cats.indexOf(c);return'c'+(i<0?4:i%6)};
+const chip=c=>c?`<span class="chip ${catCls(c)}">${esc(c)}</span>`:'';
+const byDue=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999');
+
+/* quick entry */
+function pdue(k){const T=T0();
+  if(k==='오늘')return ymd(T);if(k==='내일')return ymd(addD(T,1));if(k==='모레')return ymd(addD(T,2));if(k==='다음주')return ymd(addD(T,7));
+  let m=k.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m)return ymd(new Date(+m[1],m[2]-1,+m[3]));
+  m=k.match(/^(\d{1,2})[\/.](\d{1,2})$/);if(m){const d=new Date(T.getFullYear(),m[1]-1,+m[2]);if(d<addD(T,-60))d.setFullYear(d.getFullYear()+1);return ymd(d)}
+  const i=WD.indexOf(k.replace('요일',''));if(i>=0&&k.replace('요일','').length===1)return ymd(addD(T,(i-T.getDay()+7)%7));return''}
+function parse(s){const o={title:[],cat:'',who:'',due:'',status:'todo',bad:''},cats=S().cats;
+  for(const w of s.trim().split(/\s+/).filter(Boolean)){
+    if(/^#./.test(w)){const k=w.slice(1);o.cat=cats.find(c=>c.startsWith(k))||cats.find(c=>c.includes(k))||k}
+    else if(/^@./.test(w))o.who=w.slice(1);
+    else if(/^~./.test(w)){o.due=pdue(w.slice(1));if(!o.due)o.bad=w}
+    else if(w==='+대기'||w==='!대기')o.status='wait';
+    else o.title.push(w)}
+  o.title=o.title.join(' ');return o}
+function showPrev(){const v=$('#qIn').value,p=$('#prev');if(!v.trim()){p.textContent='';return}const o=parse(v);
+  p.innerHTML=`<b>${esc(o.title)||'(내용 없음)'}</b>${o.cat?' · 분류 '+esc(o.cat):''}${o.who?' · @'+esc(o.who):''}${o.due?' · 마감 '+md(o.due):''}${o.status==='wait'?' · 대기중으로 등록':''}${o.bad?` · <span class="err">${esc(o.bad)} 날짜를 못 읽었어요</span>`:''}`}
+$('#qIn').addEventListener('input',showPrev);
+$('#fEntry').addEventListener('submit',e=>{e.preventDefault();const o=parse($('#qIn').value);
+  if(!o.title){$('#prev').innerHTML='<span class="err">업무 내용을 입력해 주세요.</span>';return}
+  const t=ymd(T0());save(nid(),{kind:'task',title:o.title,cat:o.cat,who:o.who,due:o.due,status:o.status,waitSince:o.status==='wait'?t:'',note:'',created:t});
+  $('#qIn').value='';showPrev();toast('추가했어요: '+o.title)});
+$('#bDetail').addEventListener('click',()=>openEdit(null,{title:$('#qIn').value}));
+
+/* routines */
+function occs(r,from,to){const out=[];for(let d=new Date(from);d<=to;d=addD(d,1)){const w=d.getDay(),dm=d.getDate(),last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+  if(r.freq==='weekly'&&w==+r.wd)out.push(ymd(d));
+  else if(r.freq==='mday'&&dm===Math.min(+r.day||1,last))out.push(ymd(d));
+  else if(r.freq==='nth'&&w==+r.wd&&(+r.nth===5?dm+7>last:Math.ceil(dm/7)===+r.nth))out.push(ymd(d))}return out}
+const freqTxt=r=>(r.freq==='weekly'?`매주 ${WD[r.wd]}요일`:r.freq==='mday'?`매월 ${r.day}일`:`매월 ${+r.nth===5?'마지막':r.nth+'째'} 주 ${WD[r.wd]}요일`)+(+r.lead?` · ${r.lead}일 전부터 표시`:'');
+function gen(){if(!live)return;const T=T0();for(const r of routines())for(const o of occs(r,addD(T,-6),addD(T,45))){
+  if(r.since&&o<r.since)continue;if(addD(pd(o),-(+r.lead||0))>T)continue;const id='rt_'+r.id+'_'+o;
+  if(!items[id])save(id,{kind:'task',title:r.title,cat:r.cat,who:'',due:o,status:'todo',routineId:r.id,note:'',created:ymd(T)})}}
+
+/* render */
+function card(x){const t=ymd(T0()),m=[];let cls='';
+  if(x.due){const late=x.due<t;if(late)cls=' lt';m.push(`<span class="${late?'late':x.due===t?'td':''}">${late?'지연 · ':x.due===t?'오늘 · ':''}~${md(x.due)}</span>`)}
+  if(x.who)m.push('@'+esc(x.who));
+  if(x.status==='wait'){const n=biz(x.waitSince||t,t),ng=n>=+S().nudge;if(ng)cls=' warn';m.push(`<span class="${ng?'ng':''}">대기 ${n}업무일${ng?' · 독촉 필요':''}</span>`)}
+  if(x.parent&&items[x.parent])m.push('↳ F/U');
+  const b=x.status==='wait'?[['back','회신 옴'],['nudge','독촉함'],['done','완료']]:[['done','완료'],['fu','완료+F/U'],...(x.routineId?[]:[['wait','대기']]),...(/주간보고/.test(x.title)?[['report','초안']]:[])];
+  return`<article class="card${cls}" data-id="${esc(x.id)}">${chip(x.cat)}<h4>${esc(x.title)}</h4><p class="meta">${m.join(' · ')}</p><div class="acts">${b.map(([a,l])=>`<button data-act="${a}">${l}</button>`).join('')}</div></article>`}
+const empty=s=>`<div class="empty">${s}</div>`;
+function render(){const T=T0(),t=ymd(T),st=S();
+  $('#today').textContent=`${T.getFullYear()}. ${T.getMonth()+1}. ${T.getDate()} (${WD[T.getDay()]})`;
+  const all=tasks(),q=filt.q.toLowerCase();
+  const ok=x=>(!filt.cat||x.cat===filt.cat)&&(!q||[x.title,x.who,x.note].join(' ').toLowerCase().includes(q));
+  const open=all.filter(x=>x.status!=='done');
+  $('#mToday').textContent=open.filter(x=>x.due===t).length;
+  $('#mLate').textContent=open.filter(x=>x.due&&x.due<t).length;
+  $('#mNudge').textContent=open.filter(x=>x.status==='wait'&&biz(x.waitSince||t,t)>=+st.nudge).length;
+  const wk=ymd(addD(T,-6));$('#mDone').textContent=all.filter(x=>x.status==='done'&&(x.doneAt||'')>=wk).length;
+  $('#filt').innerHTML=['',...st.cats].map(c=>`<button data-cat="${esc(c)}" class="${filt.cat===c?'on':''}">${c?esc(c):'전체'}</button>`).join('')+`<input id="fq" placeholder="검색" aria-label="업무 검색" value="${esc(filt.q)}">`;
+  const v=open.filter(ok),dO=v.filter(x=>x.status==='todo'&&!x.routineId).sort(byDue),
+    wa=v.filter(x=>x.status==='wait').sort((a,b)=>(a.waitSince||'').localeCompare(b.waitSince||'')),rt=v.filter(x=>x.status==='todo'&&x.routineId).sort(byDue);
+  $('#cDo').innerHTML=dO.map(card).join('')||empty('진행중인 업무가 없어요. 위 입력칸에 한 줄로 추가해 보세요.');
+  $('#cWa').innerHTML=wa.map(card).join('')||empty('회신 기다리는 업무가 없어요. 카드의 대기 버튼으로 옮길 수 있어요.');
+  $('#cRt').innerHTML=rt.map(card).join('');
+  $('#nDo').textContent=dO.length;$('#nWa').textContent=wa.length;$('#nRt').textContent=rt.length;
+  const rs=routines().map(r=>({r,n:occs(r,T,addD(T,70))[0]})).sort((a,b)=>(a.n||'9').localeCompare(b.n||'9'));
+  $('#rList').innerHTML=(rs.length?'<p class="meta" style="margin:6px 0 4px">정기 일정</p>'+rs.map(({r,n})=>`<div class="rt"><div>${esc(r.title)}<small>${esc(freqTxt(r))}${n?' · 다음 '+md(n):''}</small></div><button data-set="1" aria-label="루틴 수정">수정</button></div>`).join('')
+    :empty('등록된 루틴이 없어요. 설정·루틴에서 추가하세요.'));
+  const dn=all.filter(x=>x.status==='done'&&(x.doneAt||'')>=ymd(addD(T,-30))).sort((a,b)=>(b.doneAt||'').localeCompare(a.doneAt||''));
+  $('#doneSum').textContent=`완료 기록 · 최근 30일 ${dn.length}건`;
+  $('#doneList').innerHTML=dn.map(x=>`<div class="dl" data-id="${esc(x.id)}">${chip(x.cat)}<span>${esc(x.title)}</span><small>${md(x.doneAt)}</small><button data-act="undo">되돌리기</button></div>`).join('')||'<p class="meta">아직 없어요.</p>'}
+
+/* actions */
+let undoFn=null,tTimer=0;
+function toast(msg,undo){$('#tMsg').textContent=msg;undoFn=undo||null;$('#tUndo').style.display=undo?'':'none';$('#toast').style.display='flex';clearTimeout(tTimer);tTimer=setTimeout(()=>$('#toast').style.display='none',6000)}
+$('#tUndo').addEventListener('click',()=>{if(undoFn)undoFn();$('#toast').style.display='none'});
+function act(a,id){const x=items[id];if(!x)return;const t=ymd(T0()),prev={...x};
+  if(a==='done'||a==='fu'){save(id,{...x,status:'done',doneAt:t});
+    if(a==='fu')openEdit(null,{cat:x.cat,who:x.who,parent:id,title:''});else toast('완료: '+x.title,()=>save(id,prev))}
+  else if(a==='wait'){save(id,{...x,status:'wait',waitSince:t});toast('대기중으로 옮겼어요',()=>save(id,prev))}
+  else if(a==='back'){save(id,{...x,status:'todo'});toast('진행중으로 옮겼어요',()=>save(id,prev))}
+  else if(a==='nudge'){save(id,{...x,waitSince:t,note:((x.note||'')+`\n${md(t)} 독촉함`).trim()});toast('독촉 기록을 남기고 날짜를 다시 셉니다',()=>save(id,prev))}
+  else if(a==='undo'){save(id,{...x,status:'todo',doneAt:''})}
+  else if(a==='report')openRep()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');
+  if(b?.dataset.cat!==undefined&&b.closest('#filt')){filt.cat=b.dataset.cat;render();return}
+  if(b?.dataset.set){openSet();return}
+  const host=e.target.closest('[data-id]');if(!host||e.target.closest('.ov'))return;
+  if(b?.dataset.act){act(b.dataset.act,host.dataset.id);return}
+  if(host.classList.contains('card'))openEdit(host.dataset.id)});
+document.addEventListener('input',e=>{if(e.target.id==='fq'){filt.q=e.target.value;const p=e.target.selectionStart;render();const f=$('#fq');f.focus();f.setSelectionRange(p,p)}});
+
+/* edit sheet */
+function chainHtml(id){let r=items[id],g=0;while(r?.parent&&items[r.parent]&&g++<50)r=items[r.parent];if(!r)return'';
+  const out=[],walk=(n,d)=>{if(out.length>40)return;out.push([n,d]);tasks().filter(k=>k.parent===n.id).sort((a,b)=>(a.created||'').localeCompare(b.created||'')).forEach(k=>walk(k,d+1))};walk(r,0);
+  if(out.length<2)return'';const L={todo:'진행',wait:'대기',done:'완료'};
+  return'<div class="chain"><b>Follow-up 체인</b>'+out.map(([n,d])=>`<div style="padding-left:${d*14}px">${d?'↳ ':''}<a data-open="${esc(n.id)}" class="${n.id===id?'cur':''}">${esc(n.title)}</a> <span class="meta">[${L[n.status]||''}${n.doneAt?' '+md(n.doneAt):''}]</span></div>`).join('')+'</div>'}
+function openEdit(id,pre){editId=id;const x=id?items[id]:{status:'todo',cat:'',...pre};draft=x;const cats=S().cats;
+  $('#eT').textContent=id?'업무 수정':pre?.parent?'Follow-up 업무 추가':'새 업무';
+  $('#eCat').innerHTML='<option value="">미분류</option>'+[...new Set([...cats,x.cat].filter(Boolean))].map(c=>`<option ${c===x.cat?'selected':''}>${esc(c)}</option>`).join('');
+  $('#eTitle').value=x.title||'';$('#eWho').value=x.who||'';$('#eDue').value=x.due||'';$('#eSt').value=x.status==='skip'?'todo':x.status;$('#eNote').value=x.note||'';$('#eErr').textContent='';
+  const pr=x.parent&&items[x.parent];$('#eChain').innerHTML=id?chainHtml(id):pr?`<div class="chain">이전 업무: ${esc(pr.title)} (완료 처리됨)</div>`:'';
+  $('#eDel').style.display=id?'':'none';$('#eDel').textContent='삭제';delete $('#eDel').dataset.arm;
+  $('#ovEdit').classList.add('on');setTimeout(()=>$('#eTitle').focus(),30)}
+$('#eChain').addEventListener('click',e=>{const a=e.target.closest('[data-open]');if(a)openEdit(a.dataset.open)});
+$('#eTitle').addEventListener('input',()=>$('#eErr').textContent='');
+$('#eSave').addEventListener('click',()=>{const title=$('#eTitle').value.trim();if(!title){$('#eErr').textContent='업무 내용을 입력해 주세요.';return}
+  const t=ymd(T0()),x=editId?items[editId]:{kind:'task',created:t,parent:draft?.parent||''},st=$('#eSt').value;
+  const o={...x,title,cat:$('#eCat').value,who:$('#eWho').value.trim(),due:$('#eDue').value,status:st,note:$('#eNote').value};
+  if(st==='wait'&&x.status!=='wait')o.waitSince=t;if(st==='done'&&x.status!=='done')o.doneAt=t;
+  save(editId||nid(),o);$('#ovEdit').classList.remove('on')});
+$('#eDel').addEventListener('click',()=>{const b=$('#eDel');if(!b.dataset.arm){b.dataset.arm=1;b.textContent='한 번 더 누르면 삭제';return}
+  const x=items[editId];if(x.routineId)save(editId,{...x,status:'skip'});else del(editId);$('#ovEdit').classList.remove('on')});
+$('#eCancel').addEventListener('click',()=>$('#ovEdit').classList.remove('on'));
+
+/* settings */
+const opt=(arr,v)=>arr.map(([k,l])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${l}</option>`).join('');
+function rRow(r){const cats=S().cats;return`<div class="rrow" data-rid="${esc(r.id)}">
+  <div class="g2"><div><label>루틴 이름</label><input data-f="title" value="${esc(r.title)}"></div><div><label>분류</label><select data-f="cat">${opt([['',"미분류"],...cats.map(c=>[esc(c),esc(c)])],esc(r.cat))}</select></div></div>
+  <div class="g4"><div><label>주기</label><select data-f="freq">${opt([['weekly','매주'],['nth','매월 n째 주'],['mday','매월 날짜']],r.freq)}</select></div>
+  <div><label>요일</label><select data-f="wd">${opt([...WD].map((w,i)=>[i,w]),r.wd)}</select></div>
+  <div><label>몇째 주</label><select data-f="nth">${opt([[1,'첫째'],[2,'둘째'],[3,'셋째'],[4,'넷째'],[5,'마지막']],r.nth)}</select></div>
+  <div><label>날짜(일)</label><input data-f="day" type="number" min="1" max="31" step="1" value="${+r.day||1}"></div></div>
+  <div class="g2"><div><label>며칠 전부터 보드에 표시</label><input data-f="lead" type="number" min="0" max="14" step="1" value="${+r.lead||0}"></div>
+  <div style="display:flex;align-items:flex-end;justify-content:flex-end"><button class="dang" data-rdel="1">이 루틴 삭제</button></div></div>
+  <p class="meta" style="margin-top:6px">주기가 매주면 요일, n째 주면 몇째 주+요일, 날짜면 날짜(일)만 사용해요.</p></div>`}
+function openSet(){const st=S();$('#ghInfo').textContent=cfg?`연결된 저장소: ${cfg.owner}/${cfg.repo}`:'GitHub 연결 안 됨 (이 기기에만 저장 중)';$('#sNudge').value=st.nudge;$('#sCats').value=st.cats.join(', ');$('#sR').innerHTML=routines().map(rRow).join('');$('#bk').value='';$('#ovSet').classList.add('on')}
+$('#sAdd').addEventListener('click',()=>$('#sR').insertAdjacentHTML('beforeend',rRow({id:'r'+nid(),title:'',cat:'',freq:'weekly',wd:1,nth:1,day:1,lead:0,isNew:1})));
+$('#sR').addEventListener('click',e=>{const b=e.target.closest('[data-rdel]');if(!b)return;if(!b.dataset.arm){b.dataset.arm=1;b.textContent='한 번 더 누르면 삭제';return}b.closest('.rrow').dataset.gone=1;b.closest('.rrow').style.display='none'});
+$('#sSave').addEventListener('click',()=>{const cats=$('#sCats').value.split(',').map(s=>s.trim()).filter(Boolean),t=ymd(T0());
+  save('settings',{kind:'settings',cats:cats.length?cats:DEF.cats,nudge:Math.max(1,Math.round(+$('#sNudge').value||3))});
+  document.querySelectorAll('#sR .rrow').forEach(row=>{const id=row.dataset.rid;if(row.dataset.gone){if(items[id])del(id);return}
+    const g=f=>row.querySelector(`[data-f=${f}]`).value,title=g('title').trim();if(!title)return;
+    const o={kind:'routine',title,cat:g('cat'),freq:g('freq'),wd:+g('wd'),nth:+g('nth'),day:Math.round(+g('day')||1),lead:Math.round(+g('lead')||0),since:items[id]?.since||t};
+    const old=items[id];if(!old||JSON.stringify({...old,id:undefined})!==JSON.stringify({...o,id:undefined}))save(id,o)});
+  $('#ovSet').classList.remove('on');gen();toast('설정을 저장했어요')});
+$('#sCancel').addEventListener('click',()=>$('#ovSet').classList.remove('on'));
+async function copy(txt,ta){try{await navigator.clipboard.writeText(txt);toast('복사했어요')}catch(_){ta.focus();ta.select();toast('선택된 내용을 Ctrl+C로 복사해 주세요')}}
+$('#bkCopy').addEventListener('click',()=>{const s=JSON.stringify(Object.values(items));$('#bk').value=s;copy(s,$('#bk'))});
+$('#bkLoad').addEventListener('click',()=>{const b=$('#bkLoad');let arr;try{arr=JSON.parse($('#bk').value)}catch(_){toast('복원할 내용을 읽지 못했어요');return}
+  if(!Array.isArray(arr)){toast('복원할 내용을 읽지 못했어요');return}
+  if(!b.dataset.arm){b.dataset.arm=1;b.textContent=`${arr.length}건 복원 — 한 번 더 누르세요`;return}
+  arr.forEach(x=>{if(x&&x.id&&x.kind)save(String(x.id),x)});delete b.dataset.arm;b.textContent='붙여넣은 내용 복원';toast(arr.length+'건 복원했어요')});
+
+/* weekly report */
+function openRep(){const T=T0(),t=ymd(T),from=ymd(addD(T,-6)),nx=ymd(addD(T,7)),all=tasks().filter(x=>!x.routineId);
+  const grp=(list,f)=>{const m={};list.forEach(x=>(m[x.cat||'기타']??=[]).push(x));return Object.entries(m).map(([c,xs])=>` ○ ${c}\n`+xs.map(x=>`   - ${x.title}${f(x)}`).join('\n')).join('\n')||'   - 없음'};
+  const done=all.filter(x=>x.status==='done'&&(x.doneAt||'')>=from).sort((a,b)=>a.doneAt.localeCompare(b.doneAt));
+  const todo=all.filter(x=>x.status==='todo').sort(byDue),plan=todo.filter(x=>x.due>t&&x.due<=nx),doing=todo.filter(x=>!plan.includes(x));
+  const wait=all.filter(x=>x.status==='wait');
+  $('#repTxt').value=`[주간보고] ${md(from)} ~ ${md(t)}\n\n■ 금주 실적\n${grp(done,x=>` (${md(x.doneAt)} 완료)`)}\n\n■ 진행 중\n${grp(doing,x=>x.due?` (~${md(x.due)}${x.due<t?', 지연':''})`:'')}\n\n■ 회신 대기 · 협의 중\n${grp(wait,x=>` (${x.who?'@'+x.who+', ':''}${biz(x.waitSince||t,t)}업무일 경과)`)}\n\n■ 차주 예정\n${grp(plan,x=>` (~${md(x.due)})`)}\n`;
+  $('#ovRep').classList.add('on')}
+$('#bRep').addEventListener('click',openRep);$('#bSet').addEventListener('click',openSet);
+$('#rCopy').addEventListener('click',()=>copy($('#repTxt').value,$('#repTxt')));
+$('#rClose').addEventListener('click',()=>$('#ovRep').classList.remove('on'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'))});
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('on')}));
+
+/* storage: local cache + GitHub private repo (data.json) */
+const banner=m=>{const b=$('#banner');b.textContent=m;b.style.display=m?'block':'none'};
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(_){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
+let cfg=LS.get('wb_cfg'),sha=null,pushT=0,busy=false,again=false,lastSync='';
+items=LS.get('wb_items')||{};
+const status=m=>$('#sync').textContent=m;
+function changed(){LS.set('wb_items',items);render();if(cfg){status('저장 대기…');clearTimeout(pushT);pushT=setTimeout(sync,800)}}
+const enc=s=>{const b=new TextEncoder().encode(s);let r='';for(let i=0;i<b.length;i+=8192)r+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(r)};
+const dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+function merge(a,b){const m={...a};for(const[k,v]of Object.entries(b||{}))if(!m[k]||(v.u||0)>(m[k].u||0))m[k]=v;
+  const old=Date.now()-60*864e5;for(const k in m)if(m[k].deleted&&m[k].u<old)delete m[k];return m}
+async function gh(method,body){const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/data.json`,
+  {method,cache:'no-store',headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body:body?JSON.stringify(body):undefined});
+  if(r.status===404&&method==='GET')return null;
+  if(!r.ok){const e=new Error(String(r.status));e.status=r.status;throw e}return r.json()}
+const why=e=>e.status===401?'키가 틀렸거나 만료됐어요. 설정·루틴 → GitHub 연결 변경에서 새 키를 넣어 주세요.'
+  :e.status===403?'키에 이 저장소 쓰기 권한이 없어요 (Contents: Read and write 필요).'
+  :e.status===404?'저장소를 찾지 못했어요. 아이디·저장소 이름과 키의 저장소 선택을 확인해 주세요.'
+  :'인터넷에 연결되면 자동으로 저장할게요.';
+function seed(){if(Object.keys(items).length)return;const t=ymd(T0()),R=(id,title,cat,freq,wd,nth,lead)=>items[id]={id,u:1,kind:'routine',title,cat,freq,wd,nth,day:1,lead,since:t};
+  items.settings={id:'settings',u:1,...DEF};
+  R('r_weekly','주간보고 (주 팀장님)','루틴','weekly',3,1,1);R('r_cost','원가절감 업무보고','루틴','nth',1,1,3);R('r_cert','인증개발회의','인증','nth',4,3,2);LS.set('wb_items',items)}
+async function sync(){if(!cfg)return;if(busy){again=true;return}busy=true;status('동기화 중…');
+  try{for(let i=0;i<3;i++){const f=await gh('GET');let remote={};sha=f?.sha||null;if(!f)seed();
+      if(f){try{remote=JSON.parse(dec(f.content||''))||{}}catch(_){remote={}}}
+      const m=merge(remote,items);items=m;LS.set('wb_items',items);
+      if(!live){live=true;gen()}render();
+      if(f&&JSON.stringify(m)===JSON.stringify(merge({},remote)))break;
+      try{const r=await gh('PUT',{message:'업무 보드 저장 '+new Date().toLocaleString('ko-KR'),content:enc(JSON.stringify(items)),...(sha?{sha}:{})});sha=r.content.sha;break}
+      catch(e){if(e.status!==409&&e.status!==422)throw e}}
+    const n=new Date();lastSync=pad(n.getHours())+':'+pad(n.getMinutes());status('동기화됨 '+lastSync);banner('')}
+  catch(e){status('저장 안 됨');banner(why(e))}
+  busy=false;if(again){again=false;sync()}}
+function openGh(){$('#gOwner').value=cfg?.owner||'';$('#gRepo').value=cfg?.repo||'work-board-data';$('#gTok').value='';$('#gErr').textContent='';
+  $('#gOut').style.display=cfg?'':'none';$('#ovSet').classList.remove('on');$('#ovGh').classList.add('on')}
+$('#gGo').addEventListener('click',async()=>{const owner=$('#gOwner').value.trim(),repo=$('#gRepo').value.trim(),token=$('#gTok').value.trim()||cfg?.token||'';
+  if(!owner||!repo||!token){$('#gErr').textContent='아이디, 저장소 이름, 키를 모두 입력해 주세요.';return}
+  $('#gErr').textContent='확인 중…';const prev=cfg;cfg={owner,repo,token};
+  try{await gh('GET');LS.set('wb_cfg',cfg);$('#ovGh').classList.remove('on');live=false;await sync();toast('GitHub에 연결했어요')}
+  catch(e){cfg=prev;$('#gErr').textContent=why(e)}});
+$('#gLater').addEventListener('click',()=>{$('#ovGh').classList.remove('on');status('이 기기에만 저장 중');seed();if(!live){live=true;gen()}render()});
+$('#gOut').addEventListener('click',()=>{const b=$('#gOut');if(!b.dataset.arm){b.dataset.arm=1;b.textContent='한 번 더 누르면 해제';return}
+  try{localStorage.removeItem('wb_cfg')}catch(_){}cfg=null;delete b.dataset.arm;b.textContent='이 기기에서 연결 해제';$('#ovGh').classList.remove('on');status('이 기기에만 저장 중');toast('이 기기에서 키를 지웠어요')});
+$('#ghRe').addEventListener('click',openGh);
+render();
+if(cfg)sync();else openGh();
+setInterval(()=>{const k=ymd(T0());if(k!==dayKey){dayKey=k;gen();render()}},300000);
+setInterval(()=>{if(cfg&&document.visibilityState==='visible')sync()},60000);
+document.addEventListener('visibilitychange',()=>{if(cfg&&document.visibilityState==='visible')sync()});
+}
+</script>
+</body>
+</html>
