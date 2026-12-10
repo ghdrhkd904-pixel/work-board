@@ -145,7 +145,10 @@ input::placeholder,textarea::placeholder{color:var(--ink3)}
 .meta span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.meta .ic{width:13px;height:13px}
 .meta .late{color:var(--red);font-weight:600}.meta .td{color:var(--acc);font-weight:600}.meta .ng{color:var(--amb);font-weight:600}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.acts button{min-height:30px;font-size:13px;padding:2px 10px;border-radius:8px;color:var(--ink2)}.acts .ic{width:14px;height:14px}
+.acts button{min-height:32px;font-size:13px;padding:2px 10px;border-radius:8px;color:var(--ink2)}
+.acts button.okb{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600;padding:2px 14px}.acts button.okb:hover{opacity:.9}
+@media (prefers-color-scheme:dark){.acts button.okb{color:#0b2a1a}}
+.kbar{flex:none;width:4px;border-radius:4px;background:var(--k);opacity:.75}.acts .ic{width:14px;height:14px}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
 .k0{--k:#2f7de1}.k1{--k:#e07a1f}.k2{--k:#1f9d5b}.k3{--k:#7c5ce0}.k4{--k:#8a8f8c}.k5{--k:#d64f86}
 .dot{background:var(--k)}
@@ -278,6 +281,7 @@ input::placeholder,textarea::placeholder{color:var(--ink3)}
 @media(max-width:600px){.rrow .g4{grid-template-columns:repeat(2,minmax(0,1fr))}.rrow .g2{grid-template-columns:minmax(0,1fr)}.sheet{padding:18px 16px}}
 textarea{min-height:90px;resize:vertical}
 .sheet.wide{max-width:800px}
+.okb2{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 50%,var(--line2));font-weight:600}
 .nhead{display:flex;align-items:flex-end;justify-content:space-between;margin-top:12px}.nhead label{margin:0 0 5px}
 .nhead button{min-height:32px;font-size:13px;padding:2px 10px;color:var(--acc)}
 #eNote{min-height:120px;line-height:1.7;resize:vertical;overflow:hidden}
@@ -319,7 +323,7 @@ textarea{min-height:90px;resize:vertical}
   <div id="eNoteView" class="nview"></div>
   <textarea id="eNote" placeholder="고객 요청 내용, 다음 할 일 등"></textarea>
   <div id="eChain"></div>
-  <div class="btns"><button class="dang ghost" id="eDel"><svg class="ic"><use href="#i-trash"/></svg>삭제</button><span class="sp"></span><button id="eCancel">닫기</button><button class="pri" id="eSave">저장</button></div>
+  <div class="btns"><button class="dang ghost" id="eDel"><svg class="ic"><use href="#i-trash"/></svg>삭제</button><span class="sp"></span><button id="eCancel">닫기</button><button id="eDone" class="okb2"><svg class="ic"><use href="#i-check"/></svg>완료 처리</button><button class="pri" id="eSave">저장</button></div>
 </div></div>
 
 <div class="ov" id="ovMail"><div class="sheet" role="dialog" aria-labelledby="mlT" style="max-width:720px">
@@ -395,7 +399,7 @@ const hm=ts=>{const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes
 const biz=(a,b)=>{let n=0,d=addD(pd(a),1);const t=pd(b);while(d<=t){if(d.getDay()%6)n++;d=addD(d,1)}return n};
 const nid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const I=n=>`<svg class="ic"><use href="#i-${n}"/></svg>`;
-const VER='2026.12.09-5';
+const VER='2026.12.10-1';
 window.addEventListener('error',e=>{const b=document.getElementById('banner');if(b){b.textContent='화면 오류가 났어요: '+(e.message||'')+' — 새로고침해 주세요. 계속되면 이 문구를 알려주세요.';b.style.display='block'}});
 const DEF={kind:'settings',cats:['견적설계','제조설계','인증','영업연동','루틴','기타'],nudge:3};
 let items={},live=false,filt={cat:'',q:'',quick:''},mf={tag:'',q:'',pin:false},editId=null,draft=null,dayKey=ymd(T0()),mEdit=null;
@@ -462,8 +466,8 @@ function card(x){const t=ymd(T0()),m=[];let cls='';
   if(x.parent&&items[x.parent]&&!items[x.parent].deleted)m.push(`<span>${I('next')}Follow-up</span>`);
   if(x.memoId&&items[x.memoId]&&!items[x.memoId].deleted)m.push(`<span>${I('bulb')}메모에서</span>`);
   if(x.note)m.push(`<span title="메모 있음">${I('file')}${x.src==='mail'?'메일 내용':'메모'}</span>`);
-  const b=x.status==='wait'?[['back','back','회신 옴'],['nudge','bell','독촉함']]:[['fu','next','완료 후 이어서'],...(x.routineId?[]:[['wait','hour','대기로']]),...(/주간보고/.test(x.title)?[['report','file','초안 열기']]:[])];
-  return`<article class="card${cls}" data-id="${esc(x.id)}"><button class="ck" data-act="done" aria-label="완료" title="완료">${I('check')}</button><div class="cb"><h4>${esc(x.title)}</h4><div class="meta">${m.join('')}</div><div class="acts">${b.map(([a,i,l])=>`<button data-act="${a}">${I(i)}${l}</button>`).join('')}</div></div></article>`}
+  const b=x.status==='wait'?[['done','check','완료'],['back','back','진행중으로'],['nudge','bell','독촉함']]:[['done','check','완료'],['fu','next','완료 후 이어서'],...(x.routineId?[]:[['wait','hour','대기로']]),...(/주간보고/.test(x.title)?[['report','file','초안 열기']]:[])];
+  return`<article class="card${cls}" data-id="${esc(x.id)}"><i class="kbar ${kc(x.cat)}"></i><div class="cb"><h4>${esc(x.title)}</h4><div class="meta">${m.join('')}</div><div class="acts">${b.map(([a,i,l])=>`<button data-act="${a}"${a==='done'?' class="okb" title="완료 처리 (완료 기록으로 이동)"':''}>${I(i)}${l}</button>`).join('')}</div></div></article>`}
 const empty=s=>`<div class="empty">${s}</div>`;
 function render(){const T=T0(),t=ymd(T),st=S();
   $('#today').textContent=`${T.getMonth()+1}월 ${T.getDate()}일 ${WD[T.getDay()]}요일`;
@@ -652,7 +656,7 @@ function toast(msg,undo){$('#tMsg').textContent=msg;undoFn=undo||null;$('#tUndo'
 $('#tUndo').addEventListener('click',()=>{$('#toast').style.display='none';undoLast()});
 function act(a,id){const x=items[id];if(!x)return;const t=ymd(T0()),prev={...x};lab(({done:'완료',fu:'완료',wait:'대기로 이동',back:'진행중으로 이동',nudge:'독촉 기록',undo:'완료 취소'}[a]||'변경')+': '+x.title);
   if(a==='done'||a==='fu'){save(id,{...x,status:'done',doneAt:t});
-    if(a==='fu')openEdit(null,{cat:x.cat,who:x.who,parent:id,title:''});else toast('완료했어요: '+x.title,()=>save(id,prev))}
+    if(a==='fu')openEdit(null,{cat:x.cat,who:x.who,parent:id,title:''});else toast('완료했어요: '+x.title+' → 아래 완료 기록으로 옮겼어요',true)}
   else if(a==='wait'){save(id,{...x,status:'wait',waitSince:t});toast('대기중으로 옮겼어요',()=>save(id,prev))}
   else if(a==='back'){save(id,{...x,status:'todo'});toast('진행중으로 옮겼어요',()=>save(id,prev))}
   else if(a==='nudge'){save(id,{...x,waitSince:t,note:((x.note||'')+`\n${md(t)} 독촉함`).trim()});toast('독촉 기록을 남기고 날짜를 다시 셀게요',()=>save(id,prev))}
@@ -694,6 +698,7 @@ function openEdit(id,pre){editId=id;const x=id?items[id]:{status:'todo',cat:'',.
   $('#eCat').innerHTML='<option value="">미분류</option>'+[...new Set([...cats,x.cat].filter(Boolean))].map(c=>`<option ${c===x.cat?'selected':''}>${esc(c)}</option>`).join('');
   $('#eTitle').value=x.title||'';$('#eWho').value=x.who||'';$('#eDue').value=x.due||'';$('#eSt').value=x.status==='skip'?'todo':x.status;$('#eNote').value=x.note||'';$('#eErr').textContent='';noteMode(!!(id&&x.note));
   const pr=x.parent&&items[x.parent];$('#eChain').innerHTML=id?chainHtml(id):pr?`<div class="chain">이전 업무 "${esc(pr.title)}"는 완료 처리했어요.</div>`:'';
+  $('#eDone').style.display=id&&x.status!=='done'?'':'none';
   $('#eDel').style.display=id?'':'none';$('#eDel').innerHTML=I('trash')+'삭제';delete $('#eDel').dataset.arm;
   $('#ovEdit').classList.add('on');$('#ovEdit').scrollTop=0;if(!id)setTimeout(()=>$('#eTitle').focus(),30)}
 $('#eChain').addEventListener('click',e=>{const a=e.target.closest('[data-open]');if(a)openEdit(a.dataset.open)});
@@ -704,10 +709,11 @@ $('#eSave').addEventListener('click',()=>{const title=$('#eTitle').value.trim();
   if(st==='wait'&&x.status!=='wait')o.waitSince=t;if(st==='done'&&x.status!=='done')o.doneAt=t;
   const isNew=!editId,id=editId||nid();lab((isNew?'추가: ':'수정: ')+title);save(id,o);
   if(isNew&&draft?.memoId&&items[draft.memoId])save(draft.memoId,{...items[draft.memoId],taskId:id});
-  $('#ovEdit').classList.remove('on');if(isNew&&st!=='done'){if(draft?.memoId){toast('메모를 업무로 만들었어요')}else reveal(id)}});
+  $('#ovEdit').classList.remove('on');if(!isNew&&st==='done'&&x.status!=='done')toast('완료했어요: '+title+' → 완료 기록',true);if(isNew&&st!=='done'){if(draft?.memoId){toast('메모를 업무로 만들었어요')}else reveal(id)}});
 $('#eDel').addEventListener('click',()=>{const b=$('#eDel');if(!b.dataset.arm){b.dataset.arm=1;b.innerHTML=I('trash')+'한 번 더 누르면 삭제';return}
   const x=items[editId];lab('삭제: '+x.title);if(x.routineId)save(editId,{...x,status:'skip'});else del(editId);$('#ovEdit').classList.remove('on')});
 $('#eCancel').addEventListener('click',()=>$('#ovEdit').classList.remove('on'));
+$('#eDone').addEventListener('click',()=>{$('#eSt').value='done';$('#eSave').click()});
 
 /* settings */
 const opt=(arr,v)=>arr.map(([k,l])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${l}</option>`).join('');
